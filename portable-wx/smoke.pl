@@ -20,7 +20,7 @@ print "Perl $^V, $Config{archname}, Alien::wxWidgets $Alien::wxWidgets::VERSION,
 if ($edition eq 'wx-pdl') {
     require PDL;
     require PDL::LinearAlgebra;
-    my $vector = PDL::pdl([1, 2, 3, 4]);
+    my $vector = PDL->new([1, 2, 3, 4]);
     die "PDL sum is incorrect\n" unless $vector->sumover->sclr == 10;
     print "PDL $PDL::VERSION, PDL::LinearAlgebra $PDL::LinearAlgebra::VERSION, sum verified\n";
 } else {
