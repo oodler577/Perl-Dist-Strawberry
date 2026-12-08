@@ -21,7 +21,7 @@ if ($edition eq 'wx-pdl') {
     require PDL;
     require PDL::LinearAlgebra;
     my $vector = PDL::pdl([1, 2, 3, 4]);
-    die "PDL sum is incorrect\n" unless $vector->sum->sclr == 10;
+    die "PDL sum is incorrect\n" unless $vector->sumover->sclr == 10;
     print "PDL $PDL::VERSION, PDL::LinearAlgebra $PDL::LinearAlgebra::VERSION, sum verified\n";
 } else {
     die "Unexpected PDL installation\n" if eval { require PDL; 1 };
