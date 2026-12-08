@@ -79,16 +79,21 @@ foreach ($module in $modules) {
             }
             'Alien-wxWidgets-0.73' {
                 $wx = Fetch 'https://github.com/wxWidgets/wxWidgets/releases/download/v3.2.8/wxWidgets-3.2.8.tar.bz2' 'c74784904109d7229e6894c85cfa068f1106a4a07c144afd78af41f373ee0fe6'
+                $notices = "$image\licenses\wxWidgets"
+                $null = New-Item -ItemType Directory -Path $notices -Force
+                Run $zip @('e','-y',"-o$WorkRoot",$wx)
+                $wxTar = Join-Path $WorkRoot 'wxWidgets-3.2.8.tar'
+                try {
+                    Run $tar @('-xf',$wxTar,'-C',$notices,'--strip-components','2',
+                        'wxWidgets-3.2.8/docs/licence.txt','wxWidgets-3.2.8/docs/lgpl.txt','wxWidgets-3.2.8/docs/gpl.txt')
+                } finally {
+                    Remove-Item -LiteralPath $wxTar
+                }
                 Copy-Item -LiteralPath $wx -Destination .
                 Run $perl @('Build.PL','--wxWidgets-build','--wxWidgets-version=3.2.8','--wxWidgets-source=tar.bz2','--wxWidgets-build-opengl','--wxWidgets-portable')
                 Run $perl @('Build')
                 Run $perl @('Build','test')
                 Run $perl @('Build','install')
-                $notices = "$image\licenses\wxWidgets"
-                $null = New-Item -ItemType Directory -Path $notices -Force
-                Push-Location $notices
-                try { Run $tar @('-xf',$wx,'--strip-components','2','wxWidgets-3.2.8/docs/licence.txt','wxWidgets-3.2.8/docs/lgpl.txt','wxWidgets-3.2.8/docs/gpl.txt') }
-                finally { Pop-Location }
             }
             default {
                 Run $perl @('Makefile.PL')
