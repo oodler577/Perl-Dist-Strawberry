@@ -41,15 +41,6 @@ foreach ($subdir in 'perl\site','licenses\wxWidgets') {
 }
 if ($count -le 0) { throw 'The verified Wx ZIP supplied no site files.' }
 Write-Host "Installed $count changed site and notice files in the official PDL ZIP."
-Copy-Item -LiteralPath "$PSScriptRoot\smoke.pl" -Destination "$image\verify-wx.pl"
-@(
-    'Community build based on Strawberry Perl 5.42.3.1 x64 UCRT (PDL).'
-    'Extract and run portableshell.bat to open its Perl shell.'
-    'To verify: portableshell.bat verify-wx.pl wx-pdl'
-    'Includes Alien::wxWidgets 0.73, wxWidgets 3.2.8 and Wx 3.011.'
-    'Build recipe: https://github.com/oodler577/Perl-Dist-Strawberry/wiki/Portable-wxPerl-build-and-release'
-) | Set-Content -LiteralPath "$image\README-wx.txt" -Encoding utf8
-
 $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
 foreach ($name in 'PERL5LIB','PERLLIB','PERL5OPT','WXDIR','WXWIN','WX_CONFIG') {
     [Environment]::SetEnvironmentVariable($name,$null)
@@ -57,7 +48,7 @@ foreach ($name in 'PERL5LIB','PERLLIB','PERL5OPT','WXDIR','WXWIN','WX_CONFIG') {
 function Verify([string]$Directory,[string]$Edition) {
     $stdout = Join-Path $out "$Edition-validation.txt"
     $stderr = Join-Path $root "$Edition-validation.err"
-    $process = Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" -WorkingDirectory $Directory -ArgumentList '/d','/c','portableshell.bat','verify-wx.pl',$Edition -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
+    $process = Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" -WorkingDirectory $Directory -ArgumentList '/d','/c','portableshell.bat',('"{0}\smoke.pl"' -f $PSScriptRoot),$Edition -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
     if (!$process.WaitForExit(90000)) {
         & "$env:SystemRoot\System32\taskkill.exe" /PID $process.Id /T /F
         Get-Content $stdout,$stderr

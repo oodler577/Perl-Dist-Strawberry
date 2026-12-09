@@ -106,14 +106,6 @@ foreach ($module in $modules) {
         Pop-Location
     }
 }
-Copy-Item -LiteralPath "$PSScriptRoot\smoke.pl" -Destination "$image\verify-wx.pl"
-@(
-    "Community build based on Strawberry Perl $version x64 UCRT ($base)."
-    'Extract the ZIP and run portableshell.bat to open its Perl shell.'
-    "To verify: portableshell.bat verify-wx.pl $Edition"
-    'Includes Alien::wxWidgets 0.73, wxWidgets 3.2.8 and Wx 3.011.'
-    'Build recipe: https://github.com/oodler577/Perl-Dist-Strawberry/wiki/Portable-wxPerl-build-and-release'
-) | Set-Content -LiteralPath "$image\README-wx.txt" -Encoding utf8
 $output = Join-Path $OutputDirectory "strawberry-perl-$version-64bit-$Edition-portable.zip"
 Push-Location $image
 try { Run $zip @('a','-tzip','-mx=3',$output,'*') } finally { Pop-Location }
@@ -125,7 +117,7 @@ Run $zip @('t',$output)
 Run $zip @('x','-y',"-o$recipient",$output)
 Push-Location $recipient
 try {
-    Run '.\portableshell.bat' @('verify-wx.pl',$Edition) |
+    Run '.\portableshell.bat' @("$PSScriptRoot\smoke.pl",$Edition) |
         Tee-Object -FilePath (Join-Path $OutputDirectory "$Edition-validation.txt")
 } finally { Pop-Location }
 Get-FileHash -LiteralPath $output

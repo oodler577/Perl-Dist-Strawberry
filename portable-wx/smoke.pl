@@ -7,14 +7,16 @@ use Alien::wxWidgets ();
 use Wx qw(wxVERSION_STRING);
 use Wx::Event ();
 
-my ($edition) = @ARGV;
+my ($edition, $wx_version) = @ARGV;
+$wx_version //= '3.011';
+die "Expected Wx version 3.010 or 3.011\n" unless $wx_version =~ /\A3\.01[01]\z/;
 die "Expected wx or wx-pdl\n" unless defined $edition && $edition =~ /\Awx(?:-pdl)?\z/;
 die "Unexpected Perl $^V / $Config{archname}\n"
     unless "$^V" eq 'v5.42.3' && $Config{archname} eq 'MSWin32-x64-multi-thread';
 my $expected = abs_path(File::Spec->catfile('perl','bin','perl.exe'));
 die "Unexpected Perl executable $^X\n" unless lc(abs_path($^X)) eq lc($expected);
 die "Unexpected Alien::wxWidgets version\n" unless $Alien::wxWidgets::VERSION == 0.73;
-die "Unexpected Wx or wxWidgets version\n" unless $Wx::VERSION == 3.011 && wxVERSION_STRING() =~ /\b3\.2\.8\b/;
+die "Unexpected Wx or wxWidgets version\n" unless $Wx::VERSION == $wx_version && wxVERSION_STRING() =~ /\b3\.2\.8\b/;
 print "Perl $^V, $Config{archname}, Alien::wxWidgets $Alien::wxWidgets::VERSION, Wx $Wx::VERSION, ", wxVERSION_STRING(), "\n";
 
 if ($edition eq 'wx-pdl') {
