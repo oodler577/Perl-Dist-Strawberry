@@ -1,0 +1,55 @@
+name: Publish verified Wx 3.011 portable ZIPs
+on:
+  push:
+    branches: [publish-wx-3.011-only]
+permissions:
+  contents: write
+concurrency:
+  group: publish-wx-3.011-only
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: community-wx-5.42.3.1-3
+      PREVIOUS_TAG: community-wx-5.42.3.1-2
+      SOURCE_COMMIT: 67055bcd86355f9fbc0e771aa1ab0499e13b6b38
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify the previously tested ZIPs
+        run: |
+          set -euo pipefail
+          mkdir assets
+          gh release download "$PREVIOUS_TAG" --pattern '*-wx-3.011-pdl-portable.zip' --pattern '*-wx-3.011-portable.zip' --pattern 'SHA256SUMS.txt' --dir assets
+          cd assets
+          cat > expected <<'SUMS'
+          0354267746ffed1e2aa5ec338f12223c48bd9f85afd6da322e6179c09e380abe  strawberry-perl-5.42.3.1-64bit-wx-3.011-pdl-portable.zip
+          e6110363cf68f28e55271c744035c6a883dce487df59d7fb9544ad6e98752f05  strawberry-perl-5.42.3.1-64bit-wx-3.011-portable.zip
+          SUMS
+          awk '$2 ~ /-wx-3\.011(-pdl)?-portable\.zip$/' SHA256SUMS.txt | sort > selected
+          sort expected | diff - selected
+          mv expected SHA256SUMS.txt
+          rm selected
+          sha256sum --check SHA256SUMS.txt
+      - name: Upload and verify a draft before publishing it
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" assets/*.zip assets/SHA256SUMS.txt \
+            --draft --target "$SOURCE_COMMIT" \
+            --title 'Strawberry Perl 5.42.3.1 x64 UCRT with wxPerl 3.011' \
+            --notes-file .github/release-3.011.md
+          release_id=$(gh api "repos/$GH_REPO/releases" --jq ".[] | select(.tag_name == \"$TAG\" and .draft) | .id")
+          test -n "$release_id"
+          cd assets
+          sha256sum *.zip SHA256SUMS.txt | awk '{print $2 "\tsha256:" $1}' | sort > expected
+          for attempt in 1 2 3 4 5; do
+            gh api "repos/$GH_REPO/releases/$release_id/assets" --jq '.[] | [.name, .digest] | @tsv' | sort > actual
+            if diff -u expected actual; then
+              gh release edit "$TAG" --draft=false --latest
+              exit 0
+            fi
+            sleep 4
+          done
+          exit 1
