@@ -46,8 +46,8 @@ Copy-Item -LiteralPath "$PSScriptRoot\smoke.pl" -Destination "$image\verify-wx.p
     'Community build based on Strawberry Perl 5.42.3.1 x64 UCRT (PDL).'
     'Extract and run portableshell.bat to open its Perl shell.'
     'To verify: portableshell.bat verify-wx.pl wx-pdl'
-    'Includes Alien::wxWidgets 0.73, wxWidgets 3.2.8 and Wx 3.010.'
-    'Build recipe: https://github.com/oodler577/Perl-Dist-Strawberry/tree/portable-wx-pair'
+    'Includes Alien::wxWidgets 0.73, wxWidgets 3.2.8 and Wx 3.011.'
+    'Build recipe: https://github.com/oodler577/Perl-Dist-Strawberry/wiki/Portable-wxPerl-build-and-release'
 ) | Set-Content -LiteralPath "$image\README-wx.txt" -Encoding utf8
 
 $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"

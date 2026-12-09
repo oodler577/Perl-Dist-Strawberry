@@ -14,7 +14,7 @@ die "Unexpected Perl $^V / $Config{archname}\n"
 my $expected = abs_path(File::Spec->catfile('perl','bin','perl.exe'));
 die "Unexpected Perl executable $^X\n" unless lc(abs_path($^X)) eq lc($expected);
 die "Unexpected Alien::wxWidgets version\n" unless $Alien::wxWidgets::VERSION == 0.73;
-die "Unexpected Wx or wxWidgets version\n" unless $Wx::VERSION == 3.010 && wxVERSION_STRING() =~ /\b3\.2\.8\b/;
+die "Unexpected Wx or wxWidgets version\n" unless $Wx::VERSION == 3.011 && wxVERSION_STRING() =~ /\b3\.2\.8\b/;
 print "Perl $^V, $Config{archname}, Alien::wxWidgets $Alien::wxWidgets::VERSION, Wx $Wx::VERSION, ", wxVERSION_STRING(), "\n";
 
 if ($edition eq 'wx-pdl') {

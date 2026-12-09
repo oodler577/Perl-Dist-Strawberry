@@ -60,9 +60,9 @@ $modules = @(
         hash = '4f230858ad7010c05f6bf9e111f686fe7ccc027be9826e9588a68640c3bd4872'
     },
     @{
-        name = 'Wx-3.010'
-        url = 'https://github.com/sciurius/wxPerl/releases/download/R3.010/Wx-3.010.tar.gz'
-        hash = '02883c8bc82e5784f4a1e2ad53ba2ce704d3d5d6b67f200788263fdd0fdf7da8'
+        name = 'Wx-3.011'
+        url = 'https://github.com/sciurius/wxPerl/releases/download/R3.011/Wx-3.011.tar.gz'
+        hash = '70f54bdd3d5a67b1fe707631a5f1c147db7a8a53528e5ddb80591603f772777a'
     }
 )
 foreach ($module in $modules) {
@@ -111,8 +111,8 @@ Copy-Item -LiteralPath "$PSScriptRoot\smoke.pl" -Destination "$image\verify-wx.p
     "Community build based on Strawberry Perl $version x64 UCRT ($base)."
     'Extract the ZIP and run portableshell.bat to open its Perl shell.'
     "To verify: portableshell.bat verify-wx.pl $Edition"
-    'Includes Alien::wxWidgets 0.73, wxWidgets 3.2.8 and Wx 3.010.'
-    'Build recipe: https://github.com/oodler577/Perl-Dist-Strawberry/tree/portable-wx'
+    'Includes Alien::wxWidgets 0.73, wxWidgets 3.2.8 and Wx 3.011.'
+    'Build recipe: https://github.com/oodler577/Perl-Dist-Strawberry/wiki/Portable-wxPerl-build-and-release'
 ) | Set-Content -LiteralPath "$image\README-wx.txt" -Encoding utf8
 $output = Join-Path $OutputDirectory "strawberry-perl-$version-64bit-$Edition-portable.zip"
 Push-Location $image
