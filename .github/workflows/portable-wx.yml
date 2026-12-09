@@ -1,9 +1,8 @@
-name: Portable Strawberry Perl with wxPerl
+name: Build and verify the portable Wx pair
+
 on:
-  push:
-    branches: [portable-wx]
-    paths: ['portable-wx/**', '.github/workflows/portable-wx.yml']
   workflow_dispatch:
+
 permissions:
   contents: read
 
@@ -11,64 +10,32 @@ jobs:
   build:
     runs-on: windows-2022
     timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        edition: [wx, wx-pdl]
     steps:
       - uses: actions/checkout@v4
-      - name: Build and verify the portable ZIP
+      - name: Build and test the standard Wx image
         shell: pwsh
-        run: ./portable-wx/build.ps1 -Edition '${{ matrix.edition }}' -WorkRoot C:\wxbuild -OutputDirectory C:\wxout
+        run: |
+          pwsh -NoProfile -File ./portable-wx/build.ps1 -Edition wx -WorkRoot C:\wxbuild -OutputDirectory C:\wxout
+          if ($LASTEXITCODE -ne 0) { throw 'The standard Wx build failed.' }
+      - name: Build and test its companion PDL image
+        shell: pwsh
+        run: |
+          $archives = @(Get-ChildItem -LiteralPath C:\wxout -Filter *.zip -File)
+          if ($archives.Count -ne 1) { throw 'Expected exactly one verified standard ZIP.' }
+          pwsh -NoProfile -File ./portable-wx/pair.ps1 -VerifiedZip $archives[0].FullName
+          if ($LASTEXITCODE -ne 0) { throw 'The Wx and PDL pairing failed.' }
+      - name: Record archive checksums
+        shell: pwsh
+        run: |
+          $out = 'C:\wxpair\out'
+          $archives = @(Get-ChildItem -LiteralPath $out -Filter *.zip -File | Sort-Object Name)
+          if ($archives.Count -ne 2) { throw 'Expected exactly two verified portable ZIPs.' }
+          $archives | ForEach-Object {
+            '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name
+          } | Set-Content -LiteralPath "$out\SHA256SUMS.txt" -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
-          name: portable-${{ matrix.edition }}
-          path: C:/wxout/*
-          if-no-files-found: error
+          name: portable-wx-verified
+          path: C:/wxpair/out/*
           compression-level: 0
-
-  publish:
-    if: github.repository == 'oodler577/Perl-Dist-Strawberry' && github.ref == 'refs/heads/portable-wx'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: portable-*
-          merge-multiple: true
-          path: release
-      - name: Publish the verified ZIPs
-        working-directory: release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          set -euo pipefail
-          tag=community-wx-5.42.3.1-1
-          wx=strawberry-perl-5.42.3.1-64bit-wx-portable.zip
-          pdl=strawberry-perl-5.42.3.1-64bit-wx-pdl-portable.zip
-          for edition in wx wx-pdl; do
-            tr -d '\r' < "$edition-validation.txt" | grep -Fx "Portable $edition GUI test passed."
-          done
-          sha256sum "$wx" "$pdl" > SHA256SUMS.txt
-          sha256sum -c SHA256SUMS.txt
-          {
-            echo 'Community builds based on Strawberry Perl 5.42.3.1 x64 UCRT (Perl 5.42.3).'
-            echo
-            echo 'Extract either ZIP and run portableshell.bat. Both include Alien::wxWidgets 0.73, wxWidgets 3.2.8, and Wx 3.010. The Wx + PDL edition also includes the original Strawberry PDL stack.'
-            echo
-            echo "Both ZIPs were extracted to paths containing spaces and then passed a Wx GUI test on Windows Server 2022. The PDL edition also ran a numerical check in the same process. [Build and test logs]($RUN_URL)."
-            echo
-            echo '```text'
-            cat wx-validation.txt wx-pdl-validation.txt
-            echo '```'
-          } > notes.md
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --draft --title 'Strawberry Perl 5.42.3.1 x64 UCRT + wxPerl' --notes-file notes.md \
-            "$wx" "$pdl" SHA256SUMS.txt
-          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,assets |
-            jq -e --arg wx "$wx" --arg pdl "$pdl" \
-              '.isDraft and ([.assets[].name] | sort) == ([$wx, $pdl, "SHA256SUMS.txt"] | sort)'
-          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          if-no-files-found: error
